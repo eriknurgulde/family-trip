@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Погода и одежда на каждый день поездки</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Погода">
+<link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* same colours, type and shapes as the trip page */
+:root{--bg:#fff;--soft:#f0f2f3;--press:#e2e6e8;--rule:#d9dee1;--ink:#1c2227;--dim:#56616b;--ac:#d6322a;--acs:#fbe4e2;--drop:#2673a8;--sun:#d99000;--strip:62px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:400 17px/1.4 "Golos Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);background:var(--soft);-webkit-text-size-adjust:100%;padding-top:calc(var(--strip) + var(--st))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
+a{color:inherit}ul{list-style:none;padding:0}svg{display:block;flex:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#strip{position:fixed;left:0;right:0;top:0;height:calc(var(--strip) + var(--st));padding:calc(6px + var(--st)) 12px 6px;display:flex;gap:4px;background:var(--bg);box-shadow:0 1px 0 var(--rule);z-index:8;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+#strip::-webkit-scrollbar{display:none}
+.chip{flex:none;height:50px;padding:0 13px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
+.chip small{font-size:15px;line-height:1.15;color:var(--dim)}.chip b{font-weight:600;font-size:16px;line-height:1.2}
+.chip:active{background:var(--press)}.chip[aria-current]{background:var(--ink);color:var(--bg)}.chip[aria-current] small{color:inherit;opacity:.85}.chip:focus-visible{outline-offset:-3px}
+#hero{position:relative;height:clamp(150px,25vh,260px);overflow:hidden;background:#3c4f63}
+#pic{height:100%}#pic>img,#pic>svg{width:100%;height:100%;object-fit:cover;display:block}
+#upd{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:22px;min-height:44px;padding:6px 16px 6px 12px;font-size:15px;line-height:1.2;box-shadow:0 1px 3px rgba(20,30,40,.16),0 6px 22px rgba(20,30,40,.14)}
+#upd svg{width:22px;height:22px}#upd.warn{color:var(--ac)}#upd.busy svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#sheet{position:relative;background:var(--bg);border-radius:20px 20px 0 0;margin-top:-22px;padding:18px 16px calc(28px + var(--sb));min-height:60vh}
+h1{font-weight:700;font-size:25px;line-height:1.18;text-wrap:balance}.sub{color:var(--dim)}
+h2{font-weight:700;font-size:20px;line-height:1.2;margin:26px 0 12px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center}.top>svg{width:62px;height:62px}
+.feel{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:10px}.feel b{font-weight:700;font-size:50px;line-height:1;letter-spacing:-.02em;white-space:nowrap}.feel span{color:var(--dim);font-size:18px}
+.chg{display:inline-block;background:var(--acs);border-radius:10px;padding:6px 11px;font-size:16px;margin-top:10px}
+.kit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kit li{background:var(--soft);border-radius:16px;padding:10px 6px 11px;text-align:center;font-weight:600;font-size:15px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:6px;text-wrap:balance;overflow-wrap:anywhere}
+.kit svg{width:58px;height:58px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.nums div{background:var(--soft);border-radius:16px;padding:11px 12px}.nums dt{color:var(--dim);font-size:15px;line-height:1.2}.nums dd{margin:3px 0 0;font-weight:700;font-size:19px;line-height:1.2;white-space:nowrap}
+.also{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:16px;padding:10px 16px;margin-top:8px}.also span{flex:1;line-height:1.25}.also b{font-size:24px;white-space:nowrap}.also small{display:block;color:var(--dim);font-size:15px}
+.hours{width:100%;height:auto;overflow:visible}.hours text{font:600 17px "Golos Text",sans-serif;fill:var(--ink);text-anchor:middle}.hours .h{font-weight:400;font-size:15px;fill:var(--dim)}.hours .p{font-weight:600;font-size:14px;fill:var(--drop)}
+.link{display:inline-block;margin-top:22px;font-weight:600;text-underline-offset:4px;padding:6px 0}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border-top:1px solid var(--rule)}.row:active{background:var(--soft)}
+#days .row:first-child{border:0}.row>img,.row>i{width:62px;height:62px;border-radius:14px;object-fit:cover;flex:none;background:#3c4f63;overflow:hidden}.row>i svg{width:100%;height:100%}
+.row .m{flex:1;min-width:0;line-height:1.2}.row .m b{font-weight:600}.row .m small{color:var(--dim);font-size:15px}
+.mini{display:flex;gap:3px;margin-top:5px}.mini svg{width:30px;height:30px}
+.row .t{display:flex;align-items:center;gap:7px;font-weight:700;font-size:20px;white-space:nowrap}.row .t svg{width:28px;height:28px}
+.row.past{opacity:.5}
+.far{color:var(--dim);font-size:15px;padding:10px 0;border-top:1px solid var(--rule)}
+footer{color:var(--dim);font-size:14px;margin-top:22px}
+@media(min-width:1000px){#hero{position:fixed;left:420px;right:0;top:var(--strip);bottom:0;height:auto}#sheet{width:420px;margin:0;border-radius:0;min-height:calc(100vh - var(--strip))}#strip{justify-content:space-between}.chip{padding:0 8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<nav id="strip" aria-label="Дни поездки"></nav>
+<div id="hero"><div id="pic"></div><button id="upd" type="button" aria-label="Обновить прогноз"></button></div>
+<main id="sheet"></main><p class="sr" id="say" role="status"></p>
+<script>
+'use strict';
+const LOC={paris:[48.8566,2.3522],mrs:[43.2965,5.3698],bcn:[41.3851,2.1734],pmi:[39.5696,2.6502],sea:[38.5,8],pmo:[38.1157,13.3615],rom:[41.9028,12.4964],svn:[44.309,8.4772],ala:[43.2389,76.8897]};
+// out: hours spent outside, local time (24+ is after midnight). t: usual low and high for the date, 2017–2026, shown only without a forecast.
+// x: one more place that matters that day. fix: things the plan needs whatever the weather, as [drawing, name].
+const SHOES=['shoes','Удобная обувь'],CHURCH=['shirt','Закрытые плечи'],VATICAN=['shirt','Закрытые плечи и колени'];
+const D=[
+{d:'2026-12-31',w:'чт',c:'Париж',s:'Новый год у башни',l:'paris',img:'d31',out:[[15,17],[20,25]],t:[3.3,8.5],x:['ala','2026-12-31',2,'Алматы перед вылетом','в 02:00 ощущается как'],fix:[['socks','Тёплые носки']],stand:1},
+{d:'2027-01-01',w:'пт',c:'Париж',s:'Орсе, Эйфелева башня, Сена',l:'paris',img:'d1',out:[[10,19]],t:[3.1,8.1],fix:[SHOES]},
+{d:'2027-01-02',w:'сб',c:'Париж',s:'Лувр, Нотр-Дам, Марэ',l:'paris',img:'louvre',out:[[8,20]],t:[3.2,9],fix:[SHOES]},
+{d:'2027-01-03',w:'вс',c:'Марсель',s:'Поезд и посадка на лайнер',l:'mrs',img:'d3',out:[[11,14],[17,19]],t:[5.9,12],x:['paris','2027-01-03',6,'Париж утром','в 06:00 ощущается как'],fix:[['swim','Купальник в ручной клади']],deck:1},
+{d:'2027-01-04',w:'пн',c:'Барселона',s:'Саграда Фамилия, Готический квартал',l:'bcn',img:'d4',out:[[9,18]],t:[5.4,14.4],fix:[SHOES,CHURCH]},
+{d:'2027-01-05',w:'вт',c:'Пальма',s:'Собор и замок Бельвер',l:'pmi',img:'d5',out:[[9,16]],t:[7.4,14.1],fix:[SHOES,CHURCH]},
+{d:'2027-01-06',w:'ср',c:'День в море',s:'Бассейны, спа, шоу',l:'sea',img:'ship2',out:[[10,17]],t:[12.9,14.9],fix:[['swim','Купальник и шлёпанцы'],['dress','Нарядное на ужин']],deck:1},
+{d:'2027-01-07',w:'чт',c:'Палермо',s:'Рынок, собор, мозаики',l:'pmo',img:'d7',out:[[8,15]],t:[9.1,14.3],fix:[SHOES,VATICAN]},
+{d:'2027-01-08',w:'пт',c:'Рим',s:'Ватикан и собор Святого Петра',l:'rom',img:'d8',out:[[9,17]],t:[3.3,11.9],fix:[SHOES,VATICAN]},
+{d:'2027-01-09',w:'сб',c:'Савона',s:'Старый город и крепость',l:'svn',img:'d9',out:[[10,16]],t:[4,10.8],fix:[['shoes','Нескользкая обувь']]},
+{d:'2027-01-10',w:'вс',c:'Марсель',s:'Дорога домой',l:'mrs',img:'d10',out:[[9,12]],t:[5.4,10.4],fix:[['puffer','Зимняя куртка в руки, не в чемодан']]},
+{d:'2027-01-11',w:'пн',c:'Алматы',s:'Прилёт в 04:40',l:'ala',out:[[4,7]],t:[-8.2,1.4],fix:[]}];
+const $=q=>document.querySelector(q),deg=x=>`${Math.round(x)}°`.replace(/^-0°/,'0°').replace('-','−'),pad=n=>String(n).padStart(2,'0');
+const iso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const KEY='family-trip-weather-2',KEYS=Object.keys(LOC),MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+let store=null;try{store=JSON.parse(localStorage[KEY])}catch{}
+
+const S=p=>`<svg viewBox="0 0 30 30" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const sun=(x,y,r)=>`<g stroke="var(--sun)"><circle cx="${x}" cy="${y}" r="${r}" fill="var(--sun)"/>${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return`<path d="M${(x+c*(r+3)).toFixed(1)} ${(y+s*(r+3)).toFixed(1)}L${(x+c*(r+5)).toFixed(1)} ${(y+s*(r+5)).toFixed(1)}"/>`}).join('')}</g>`;
+const cloud=y=>`<path transform="translate(0 ${y})" d="M9 21h12a5 5 0 0 0 .6-9.96A7 7 0 0 0 8.2 12.1 4.5 4.5 0 0 0 9 21z" stroke="var(--dim)" fill="var(--bg)"/>`;
+const IC={sun:S(sun(15,15,5)),moon:S('<path d="M20.5 18A8.5 8.5 0 0 1 12 6.5a8.5 8.5 0 1 0 8.5 11.5z" stroke="var(--dim)"/>'),part:S(sun(19,10,3.6)+cloud(3)),cloud:S(cloud(0)),fog:S(cloud(-4)+'<path d="M7 22h16M10 26h10" stroke="var(--dim)"/>'),rain:S(cloud(-4)+'<path d="M11 21l-1.5 4M16 21l-1.5 4M21 21l-1.5 4" stroke="var(--drop)"/>'),snow:S(cloud(-4)+'<path d="M10 22v0M15 25v0M20 22v0M12 27v0M18 28v0" stroke="var(--drop)" stroke-width="3"/>'),storm:S(cloud(-4)+'<path d="M16 19l-3 4h4l-3 4" stroke="var(--sun)"/>')};
+const isSnow=c=>c>=71&&c<=77||c===85||c===86,wet=c=>c>=51;
+const icon=(c,night)=>c>=95?'storm':isSnow(c)?'snow':wet(c)?'rain':c>=45?'fog':c===3?'cloud':night?'moon':c===2?'part':'sun';
+// one hour at a place; null when the forecast doesn't reach that far
+function hour(l,date,h){const f=store&&store.data[l];if(!f)return null;const x=new Date(Date.parse(date+'T00:00Z')+h*36e5).toISOString().slice(0,13)+':00',i=f.time.indexOf(x);if(i<0||f.temperature_2m[i]==null||f.apparent_temperature[i]==null)return null;const H=h%24;
+ return{h:H,k:x,t:f.temperature_2m[i],a:f.apparent_temperature[i],p:f.precipitation_probability[i]||0,mm:f.precipitation[i]||0,c:f.weather_code[i]||0,g:f.wind_gusts_10m[i]||0,night:f.is_day[i]===0}}
+// date and hour right now at a place, e.g. 2027-01-01T14:00
+const nowAt=l=>{const o=store&&store.off&&store.off[l];return o==null?'':new Date(Date.now()+o*1000).toISOString().slice(0,13)+':00'};
+function look(d){let hs=[];for(const[a,b]of d.out)for(let h=a;h<b;h++){const x=hour(d.l,d.d,h);if(x)hs.push(x)}
+ const need=d.out.reduce((n,[a,b])=>n+b-a,0);
+ if(hs.length<need)return{usual:1,lo:d.t[0],hi:d.t[1],fl:d.t[0]-2,fh:d.t[1]-2,p:0,mm:0,g:0,hs:[]};
+ // today only the hours that are left count, so the evening advice isn't about the morning
+ const n0=nowAt(d.l),left=n0.slice(0,10)===d.d?hs.filter(x=>x.k>=n0):[];if(left.length)hs=left;
+ const mx=k=>Math.max(...hs.map(x=>x[k])),mn=k=>Math.min(...hs.map(x=>x[k])),mm=hs.reduce((s,x)=>s+x.mm,0),p=mx('p');
+ // a wet icon only when rain is likely or clearly forecast, otherwise the most common sky
+ const w=hs.filter(x=>wet(x.c)),cnt={};let ic;if(w.length&&(p>=50||mm>=1))ic=icon(Math.max(...w.map(x=>isSnow(x.c)?90:x.c))===90?75:Math.max(...w.map(x=>x.c)),0);
+ else{for(const x of hs){const k=icon(wet(x.c)?3:x.c,x.night);cnt[k]=(cnt[k]||0)+1}ic=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]}
+ return{lo:mn('t'),hi:mx('t'),fl:mn('a'),fh:mx('a'),p,mm,g:mx('g'),ic,snow:ic==='snow',sunny:(ic==='sun'||ic==='part')&&hs.filter(x=>!x.night&&x.c<=2).length>=3,hs}}
+// ---- drawings of clothes, 64 by 64
+const K=p=>`<svg viewBox="0 0 64 64" fill="none" stroke="#1c2227" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ARMS=c=>`<path d="M20 14L9 22 5 47l8 2 5-17M44 14l11 8 4 25-8 2-5-17" fill="${c}"/>`;
+const jacket=(c,x,hem=52)=>ARMS(c)+`<path d="M20 14c3-3 7-4 12-4s9 1 12 4l2 18v${hem-32}H18V32z" fill="${c}"/>`+x;
+const DR={
+puffer:K(jacket('#a9c0d2','<path d="M24 12c0-7 16-7 16 0l-3 6H27z" fill="#8aa6bc"/><path d="M32 18v36M18 28h28M18 37h28M18 46h28M8 30l7 2M7 39l8 2M56 30l-7 2M57 39l-8 2"/>',54)),
+coat:K(jacket('#c9b79f','<path d="M25 11l7 13 7-13M32 24v34"/><path d="M36 32v0M36 40v0M36 48v0" stroke-width="3.4"/><path d="M22 44h6"/>',58)),
+warm:K(jacket('#a9c0d2','<path d="M24 12c0-7 16-7 16 0l-3 6H27z" fill="#8aa6bc"/><path d="M32 18v34M22 41h6M36 41h6"/>')),
+light:K(jacket('#bcd0c3','<path d="M26 10l6 6 6-6M32 16v34M18 45h28M22 36l5-3M42 36l-5-3"/>',50)),
+wind:K(jacket('#bcd0c3','<path d="M24 12c0-7 16-7 16 0l-3 6H27z" fill="#9dbbaa"/><path d="M32 18v34"/><path d="M22 34c3-3 5 3 8 0M36 34c3-3 5 3 6 0M22 42c3-3 5 3 8 0M36 42c3-3 5 3 6 0" stroke-width="1.8"/>')),
+sweater:K(jacket('#e3c9a4','<path d="M25 11c2 5 12 5 14 0"/><path d="M18 47h28M24 47v5M29 47v5M35 47v5M40 47v5M6 43l8 2M58 43l-8 2"/><path d="M19 27l4 4 4.500-4 4.500 4 4.500-4 4.500 4 4-4"/>')),
+hat:K('<path d="M11 33C11 17 20 11 28 11s17 6 17 22z" fill="#d9a49c"/><rect x="8" y="31" width="40" height="10" rx="4" fill="#eac5bf"/><circle cx="28" cy="8" r="4" fill="#eac5bf"/><path d="M38 60V49c0-4 3-6 6-6h4c4 0 7 3 7 7v10z" fill="#d9a49c"/><path d="M38 52c-4-3-7 0-5 3l5 5M38 56h17"/>'),
+scarf:K('<path d="M14 18c4 10 32 10 36 0 4 4 3 11-2 14-9 5-23 5-32 0-5-3-6-10-2-14z" fill="#d9a49c"/><path d="M36 34l3 23h11l-4-26" fill="#eac5bf"/><path d="M39 51h10M42 57v3M46 57v3"/>'),
+umbrella:K('<path d="M6 32C8 17 19 9 32 9s24 8 26 23c-4-4-9-4-13 0-4-4-9-4-13 0-4-4-9-4-13 0-4-4-9-4-13 0z" fill="#a9c0d2"/><path d="M32 5v4M32 32v20c0 7-9 7-9 1"/>'),
+rain:K(jacket('#ecd38b','<path d="M24 12c0-7 16-7 16 0l-3 6H27z" fill="#dcbf6c"/><path d="M32 18v38"/><path d="M36 28v0M36 36v0M36 44v0" stroke-width="3.4"/>',56)),
+boots:K('<path d="M20 8h18v28c0 4 16 4 18 14v5H20z" fill="#c9b79f"/><path d="M20 49h36M20 16h18M38 26h-6M38 32h-6"/>'),
+shoes:K('<path d="M6 26c5 4 12 3 16-3 6 8 14 12 26 14 7 1 10 4 10 11H6z" fill="#dfe5e8"/><path d="M6 43h52M27 28l-4 4M33 32l-4 4M39 35l-3 4"/>'),
+glasses:K('<circle cx="18" cy="34" r="11" fill="#7f8c97"/><circle cx="46" cy="34" r="11" fill="#7f8c97"/><path d="M29 32c2-2 4-2 6 0M7 32L4 24M57 32l3-8"/><path d="M13 32l5-5M41 32l5-5" stroke="#fff"/>'),
+swim:K('<path d="M18 6v10c0 6-2 8-2 14 6 0 12 8 13 26h6c1-18 7-26 13-26 0-6-2-8-2-14V6M18 16c5 8 23 8 28 0" fill="#9fc6cf"/>'),
+socks:K('<path d="M24 7h16v26c0 4-2 6-5 9L23 54c-8 7-17-2-11-9l12-13z" fill="#d9a49c"/><path d="M24 15h16M13 44l10 10"/>'),
+thermo:K(jacket('#dfe5e8','<path d="M25 11c2 5 12 5 14 0M26 42c-3-4 3-6 0-10M32 42c-3-4 3-6 0-10M38 42c-3-4 3-6 0-10"/>')),
+shirt:K(jacket('#e6e0ee','<path d="M26 10l6 7 6-7M32 17v35"/><path d="M36 26v0M36 34v0M36 42v0" stroke-width="3.4"/>')),
+dress:K('<path d="M23 6v8l3 12L13 56h38L38 26l3-12V6l-9 8z" fill="#d3b7cf"/><path d="M26 26h12M26 56l3-18M38 56l-3-18"/>'),
+tee:K('<path d="M22 12L7 22l6 11 6-4v25h26V29l6 4 6-11-15-10c-4 6-16 6-20 0z" fill="#dfe5e8"/>')};
+// what to wear, worked out from the forecast: [drawing, name], most important first
+function advice(d,w){const o=[],f=w.fl+(w.fh-w.fl)*.3-(d.stand?2:0),windy=!w.usual&&w.g>=45,gale=windy||!w.usual&&d.deck&&w.g>=30,wet=!w.usual&&(w.p>=60||w.mm>=2),maybe=!w.usual&&(w.p>=30||w.mm>=.5);
+ o.push(f<-8?['puffer','Тёплый пуховик']:f<3?['puffer','Пуховик или пальто']:f<8?[gale?'wind':'warm',gale?'Тёплая куртка от ветра':'Тёплая куртка']:f<13?[gale?'wind':'light',gale?'Куртка от ветра':'Лёгкая куртка']:f<18?['light','Лёгкая кофта']:['tee','Футболка']);
+ if(w.snow)o.push(['boots','Зимняя обувь']);else if(maybe)o.push(windy?['rain','Дождевик вместо зонта']:['umbrella',wet?'Зонт':'Зонт с собой']);
+ if(f<-8)o.push(['thermo','Термобельё']);
+ if(f<13)o.push(['sweater',f<3?'Тёплый свитер':'Свитер']);
+ if(f<3)o.push(['hat','Шапка и перчатки']);
+ if(f<8)o.push(['scarf','Шарф']);
+ if(w.sunny)o.push(['glasses','Солнечные очки']);
+ return o.concat(d.fix.map(i=>i===SHOES&&(wet||w.snow)?['boots','Обувь, которая не промокнет']:i))}
+const span=(a,b)=>Math.round(a)===Math.round(b)?deg(a):`${deg(a).slice(0,-1)}…${deg(b)}`,key=a=>a.map(x=>x[1]).join(', '),kit=a=>`<ul class="kit">${a.map(x=>`<li>${DR[x[0]]}${x[1]}</li>`).join('')}</ul>`;
+const when=s=>`${+s.slice(8,10)} ${MON[+s.slice(5,7)-1]}`,NIGHT='<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h200v120H0z" fill="#3c4f63"/><circle cx="150" cy="26" r="9" fill="#f3e9cf"/><path d="M0 92l28-34 18 18 30-46 26 38 18-20 34 42 18-16 28 30v16H0z" fill="#6f8599"/><path d="M76 30l-13 20 9 3 6-5 7 7 5-5zM28 58L18 70l8-1 4 4 7-6zM120 48l-9 10 8 5 9-4z" fill="#fff"/><path d="M0 104l40-10 50 8 60-10 50 10v18H0z" fill="#e6ecf0"/></svg>';
+const pic=(d,s)=>d.img?`<img src="img/${d.img}${s}.webp" alt="">`:s?`<i>${NIGHT}</i>`:NIGHT;
+let at=null; // index of the day shown, or -1 for the whole trip
+function chart(hs,n0){const n=Math.min(6,hs.length),P=[...new Set(Array.from({length:n},(_,i)=>Math.round(i*(hs.length-1)/Math.max(1,n-1))))].map(i=>hs[i]);if(P.length<2)return'';
+ const X=i=>26+i*(306/(P.length-1)),a=Math.min(...P.map(p=>p.a)),z=Math.max(...P.map(p=>p.a)),Y=t=>90-(t-a)/Math.max(z-a,3)*26,rain=P.some(p=>p.p>=20);
+ return`<h2>Как ощущается по часам</h2><svg class="hours" viewBox="0 0 358 ${rain?150:132}" role="img" aria-label="${P.map(p=>`${p.h}:00 ${deg(p.a)}`).join(', ')}"><path d="M${P.map((p,i)=>X(i).toFixed(1)+' '+Y(p.a).toFixed(1)).join('L')}" fill="none" stroke="#1c2227" stroke-width="2.5" stroke-linejoin="round"/>${P.map((p,i)=>`<g transform="translate(${(X(i)-15).toFixed(1)} 0)">${IC[icon(p.c,p.night)].replace('<svg ','<svg width="30" height="30" ')}</g><circle cx="${X(i)}" cy="${Y(p.a)}" r="${p.k===n0?6:4}" fill="${p.k===n0?'#d6322a':'#1c2227'}"/><text x="${X(i)}" y="${Y(p.a)-11}">${deg(p.a)}</text><text class="h" x="${X(i)}" y="122">${pad(p.h)}:00</text>${rain?`<text class="p" x="${X(i)}" y="143">${p.p>=20?p.p+'%':''}</text>`:''}`).join('')}</svg>`}
+function dayView(i){const d=D[i],w=look(d),A=advice(d,w),n0=nowAt(d.l),cur=n0.slice(0,10)===d.d?hour(d.l,d.d,+n0.slice(11,13)):null,was=store&&store.prev&&store.prev.days[i];
+ const chg=was&&!w.usual&&d.d>=iso(new Date())&&(Math.abs(was[0]-w.fl)>=2||Math.abs(was[1]-w.fh)>=2||was[2]!==key(A));let also='';
+ if(d.x){const e=hour(d.x[0],d.x[1],d.x[2]);if(e)also=`<div class="also"><span>${d.x[3]}<small>${d.x[4]}</small></span><b>${deg(e.a)}</b></div>`}
+ return`<div class="top"><div><h1>${d.c}</h1><p class="sub">${d.w}, ${when(d.d)}. ${d.s}</p></div>${w.usual?'':IC[w.ic]}</div>
+<p class="feel"><b>${cur?deg(cur.a):span(w.fl,w.fh)}</b><span>${w.usual?'обычно в эти дни':cur?'ощущается сейчас':'ощущается на улице'}</span></p>${chg?`<p class="chg">${when(store.prev.date)} обещали ${span(was[0],was[1])}</p>`:''}
+<h2>Что надеть</h2>${kit(A)}
+${chart(w.hs,n0)}${w.usual?'':`<h2>Погода</h2><dl class="nums"><div><dt>Воздух</dt><dd>${span(w.lo,w.hi)}</dd></div><div><dt>${w.snow?'Снег':'Дождь'}</dt><dd>${w.p}%</dd></div><div><dt>Ветер, км/ч</dt><dd>до ${Math.round(w.g)}</dd></div></dl>`}${also}
+<a class="link" href="./#${+d.d.slice(8)}">План этого дня</a>`}
+function tripView(){const now=iso(new Date()),W=D.map(look),A=D.map((d,i)=>advice(d,W[i]));let far=0;
+ const cold=Math.min(...W.map((w,i)=>D[i].l==='ala'?99:w.fl)),rain=W.some((w,i)=>D[i].l!=='ala'&&!w.usual&&(w.p>=30||w.mm>=.5));
+ const pack=[cold<3?['puffer','Пуховик или пальто']:['warm','Тёплая куртка'],['light','Лёгкая куртка'],['sweater','2–3 свитера'],['hat','Шапка и перчатки'],['scarf','Шарф'],...(rain||W.some(w=>w.usual)?[['umbrella','Зонт'],['boots','Обувь, которая не промокнет']]:[]),['shoes','Удобная обувь'],['shirt','Закрытое для храмов'],['swim','Купальник и шлёпанцы'],['dress','Нарядное на ужин'],['socks','Тёплые носки']];
+ return`<h1>Погода и одежда</h1><p class="sub">Как будет ощущаться на улице</p><div id="days">${D.map((d,i)=>{const w=W[i];let sep='';if(!far&&i&&!w.usual&&gap(now,d.d)>7){far=1;sep='<p class="far">Дальше прогноз ещё может измениться</p>'}
+  return`${sep}<button class="row${d.d<now?' past':''}" data-go="${i}">${pic(d,'-s')}<span class="m"><b>${d.c}</b> <small>${d.w}, ${+d.d.slice(8)}</small><span class="mini">${[...new Set(A[i].map(x=>x[0]))].slice(0,4).map(k=>DR[k]).join('')}</span></span><span class="t">${w.usual?'':IC[w.ic]}${span(w.fl,w.fh)}</span></button>`}).join('')}</div>
+<h2>В чемодан</h2>${kit(pack)}<a class="link" href="./">План поездки</a><footer>Погода: <a href="https://open-meteo.com/">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Авторы фото указаны в плане поездки.</footer>`}
+function render(){const now=iso(new Date());if(at===null){const h=location.hash.slice(1),i=D.findIndex(d=>h?+d.d.slice(8)===+h:d.d===now);at=i}
+ $('#sheet').innerHTML=at<0?tripView():dayView(at);
+ const src=at<0?{img:'ship2'}:D[at],k=src.img||'x';if($('#pic').dataset.k!==k){$('#pic').dataset.k=k;$('#pic').innerHTML=pic(src,'')}}
+function go(i){at=i;history.replaceState(null,'',i<0?location.pathname:'#'+(+D[i].d.slice(8)));render();mark();scrollTo(0,0)}
+function mark(){document.querySelectorAll('.chip').forEach(c=>{const on=+c.dataset.go===at;if(on){c.setAttribute('aria-current','true');$('#strip').scrollTo({left:Math.max(0,c.offsetLeft-64),behavior:'smooth'})}else c.removeAttribute('aria-current')})}
+$('#strip').innerHTML='<button class="chip" data-go="-1"><small>31.12 – 11.01</small><b>Вся поездка</b></button>'+D.map((d,i)=>`<button class="chip" data-go="${i}"><small>${d.w}, ${+d.d.slice(8)} ${d.d[5]==='1'?'дек':'янв'}</small><b>${d.c}</b></button>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
+// swipe sideways for the next or previous day
+let sw=null;const area=[$('#sheet'),$('#hero')];for(const el of area){el.addEventListener('touchstart',e=>{sw=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});el.addEventListener('touchend',e=>{if(!sw)return;const x=e.changedTouches[0].clientX-sw[0],y=e.changedTouches[0].clientY-sw[1];sw=null;if(Math.abs(x)>70&&Math.abs(y)<45){const n=at+(x<0?1:-1);if(n>=-1&&n<D.length)go(n)}},{passive:true})}
+const RE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6M20 4v7h-7"/></svg>';
+function stamp(state){const u=$('#upd'),t=store&&new Date(store.at),w=t&&`${iso(t)===iso(new Date())?'сегодня':when(iso(t))} в ${pad(t.getHours())}:${pad(t.getMinutes())}`,s=state==='load'?'Обновляем прогноз':state==='fail'?(store?`Нет связи, прогноз: ${w}`:'Нет связи, показана обычная погода'):`Обновлено ${w}`;
+ u.className=state==='fail'?'warn':state==='load'?'busy':'';u.innerHTML=`${RE}<span>${s}</span>`;u.setAttribute('aria-label',s+'. Обновить прогноз');if(state!=='load')$('#say').textContent=s}
+let busy=false;
+async function load(){if(busy)return;busy=true;stamp('load');const stop=new AbortController,tm=setTimeout(()=>stop.abort(),15000);
+ try{const u='https://api.open-meteo.com/v1/forecast?latitude='+KEYS.map(k=>LOC[k][0])+'&longitude='+KEYS.map(k=>LOC[k][1])+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m,is_day&timezone=auto&forecast_days=16&past_days=14';
+  const r=await fetch(u,{signal:stop.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);const j=await r.json();if(!Array.isArray(j)||j.length!==KEYS.length)throw Error('shape');
+  const data={};j.forEach((x,i)=>{const from=x.hourly.time.findIndex(t=>t>='2026-12-31'),end=x.hourly.time.findIndex(t=>t>='2027-01-12');data[KEYS[i]]=Object.fromEntries(Object.entries(x.hourly).map(([k,v])=>[k,from<0?[]:v.slice(from,end<0?undefined:end)]))});
+  const off={};j.forEach((x,i)=>off[KEYS[i]]=x.utc_offset_seconds);
+  // what the forecast said the last time it was loaded on an earlier day
+  let prev=store&&store.prev;if(store&&iso(new Date(store.at))!==iso(new Date())){const W=D.map(look);prev={date:iso(new Date(store.at)),days:W.map((w,i)=>w.usual?null:[w.fl,w.fh,key(advice(D[i],w))])}}
+  store={at:Date.now(),data,off,prev};try{localStorage[KEY]=JSON.stringify(store)}catch{}render();stamp()}
+ catch{render();stamp('fail')}finally{clearTimeout(tm);busy=false}}
+$('#upd').addEventListener('click',load);
+// an app left open on the phone refreshes too, once the forecast is over half an hour old
+const stale=()=>!store||Date.now()-store.at>18e5;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stale())load()});addEventListener('online',load);setInterval(()=>{if(!document.hidden&&stale())load()},6e5);
+render();mark();load();
+</script></body></html>

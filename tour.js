@@ -41,8 +41,8 @@ const TAG={b:'<span class="tag b">Забронировано</span>',s:'<span cl
 const thumb=(p,s)=>p?`<img class="th" src="img/${p}-s.webp" alt="" loading="lazy">`:s?`<span class="th ic">${icon(s)}</span>`:'';
 const steps=(d,k)=>`<ol class="steps" style="--n:${d.s.length}">${d.s.map((s,i)=>`<li class="${k===undefined?'':i<k?'done':i===k?'on':''}"><button data-go="${d.n}-${i}" aria-label="${i+1}. ${s[0]}, ${s[2]}" ${i===k?'aria-current="step"':''}><i>${i+1}</i></button></li>`).join('')}</ol>`;
 const head=(t,s,extra='')=>`<div class="hd"><div class="ttl"><h2>${t}</h2><p>${s}</p></div>${extra}</div>`;
-const wxBtn=d=>{const w=LW.look(LW.day(d.n));return`<button class="wxb" data-go="${d.n}-w" aria-label="Погода и одежда, ${wxWords(w)}">${w.usual?IC.sun:LW.IC[w.ic]}<b>${LW.deg(w.hi)}</b></button>`};
-const topHtml=(a,d,k)=>d?head(k!==undefined&&k!=='w'?`<button data-go="${d.n}">${d.n===31&&k<3?'Летим в Париж':d.c}</button>`:d.c,`${d.ws}, ${d.n} ${d.m}`,wxBtn(d))+steps(d,k==='w'?undefined:k):a==='trip'?head('Наше семейное путешествие',`Париж и круиз. ${count()}`):a==='cruise'?head('Круиз на Costa Toscana','3–10 января, Средиземное море'):head('Перед вылетом','Отметки видны только на этом устройстве');
+const wxBtn=d=>{const D=LW.day(d.n),w=LW.look(D),t=wxFeel(D,w);return`<a class="wxb" href="weather.html#${d.n}" aria-label="Погода и одежда, ${w.usual?'обычно':'ощущается как'} ${t}">${w.usual?IC.sun:LW.IC[w.ic]}<b>${t}</b></a>`};
+const topHtml=(a,d,k)=>d?head(k!==undefined?`<button data-go="${d.n}">${d.n===31&&k<3?'Летим в Париж':d.c}</button>`:d.c,`${d.ws}, ${d.n} ${d.m}`,wxBtn(d))+steps(d,k):a==='trip'?head('Наше семейное путешествие',`Париж и круиз. ${count()}`,`<a class="wxb" href="weather.html" aria-label="Погода и одежда на все дни">${IC.sun}</a>`):a==='cruise'?head('Круиз на Costa Toscana','3–10 января, Средиземное море'):head('Перед вылетом','Отметки видны только на этом устройстве');
 const card=(go,img,num,t,name,foot,cls='')=>`<button class="card ${cls}" data-go="${go}"><span class="ct"><span class="c1">${num?`<i>${num}</i>`:''}<b>${t}</b></span><strong>${name}</strong><small class="${/^</.test(foot)?'':'two'}">${foot}</small></span>${img}</button>`;
 function cardsHtml(a,d){
  if(d)return card(d.n,thumb(d.img),'',`${d.s[0][0]} – ${d.s.at(-1)[0]}`,d.g,`${d.s.length} ${plural(d.s.length,'остановка','остановки','остановок')} за день`,'sum')+d.s.map((s,k)=>{const p=photo(d,k);return card(`${d.n}-${k}`,thumb(p,s),k+1,s[0],s[2],s[11]?byTr(s[11])+`<span>${s[11]}</span>`:s[5]||(s[1]==='b'?'Забронировано':s[1]==='s'?'По расписанию лайнера':d.city==='sea'?'На лайнере':''))}).join('');
@@ -50,48 +50,19 @@ function cardsHtml(a,d){
  if(a==='cruise')return PORTS.map(d=>card(d.n,thumb(d.img),'',`${d.ws}, ${d.n} ${d.m}`,d.c,d.city==='sea'?'Весь день на лайнере':d.n===3?'Посадка в 13:30, отплытие в 18:00':`Стоянка ${d.h}`)).join('')+card(10,thumb('d10'),'','вс, 10 января','Марсель','Приходим в 09:00 и сходим на берег');
  return''}
 const portHtml=d=>d.port?`<dl class="port">${d.port.map(p=>`<div><dt>${p[1]}</dt><dd>${p[0]}</dd></div>`).join('')}</dl>`:'';
-const wxWords=w=>w.usual?`обычно ${LW.span(w.lo,w.hi)}`:`${LW.span(w.lo,w.hi)}, ощущается как ${LW.span(w.fl,w.fh)}`;
+// weather and clothes: the numbers and drawings of weather.html, which opens on the same day
+const wxNow=D=>{const n=LW.nowAt(D.l);return n.slice(0,10)===D.d?LW.hour(D.l,D.d,+n.slice(11,13)):null};
+const wxFeel=(D,w)=>{const c=wxNow(D);return c?LW.deg(c.a):LW.span(w.fl,w.fh)};
 const airAt=(d,s)=>{const l=d.city==='sea'?'sea':Object.keys(LW.LOC).find(k=>k!=='sea'&&Math.abs(LW.LOC[k][0]-s[8])<=.7&&Math.abs(LW.LOC[k][1]-s[7])<=1),i=d.s.indexOf(s),x=l&&LW.hour(l,LW.day(d.n).d,Math.round(mins(s[0])/60)+(s[0]==='04:40'?24:0));return x?`<div data-air="${i}"><dt>На улице</dt><dd>${LW.deg(x.t)}, ощущается как ${LW.deg(x.a)} <small>(прогноз, обновлён ${LW.when()})</small></dd></div>`:l?`<div data-air="${i}" hidden></div>`:''};
 function detail(d,k){const s=d.s[k],[,b,n,w,how,cost,,x,y]=s,p=photo(d,k),air=airAt(d,s),facts=(how?`<div><dt>${/^Адрес/.test(how)?'Адрес':'Как добраться'}</dt><dd>${how.replace(/^Адрес: /,'')}</dd></div>`:'')+(cost?`<div><dt>Цена</dt><dd>${cost}</dd></div>`:'')+air;
  return`<article class="det">${p?`<button class="pic" data-photo="${p}" aria-label="Открыть фото: ${n}"><img src="img/${p}.webp" alt="${n}"></button>`:''}<div class="dt"><p class="when"><b>${s[0]}</b>${TAG[b]}</p><h3>${n}</h3>${w?`<p>${w}</p>`:''}${facts?`<dl class="facts">${facts}</dl>`:''}${d.port&&(b==='s'||/борт|Посадка/.test(n))?portHtml(d):''}${d.city==='sea'||b==='s'?'':`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${y},${x}" target="_blank" rel="noopener">Открыть в Google Картах</a>`}</div></article>`}
 const listHtml=(d,k)=>`<ol class="list">${d.s.map((s,i)=>`<li class="${k===undefined?'':i<k?'done':i===k?'on':''}">${s[11]?`<p class="tr">${byTr(s[11])}${s[11]}</p>`:''}<button class="ev" data-go="${d.n}-${i}" ${i===k?'aria-current="true"':''}><i>${i+1}</i><span><b>${s[0]}</b><strong>${s[2]}</strong></span>${thumb(photo(d,i),s)}</button></li>`).join('')}</ol>`;
-const wear=d=>`<button class="row wxrow" data-go="${d.n}-w">${IC.sun}<span><strong>Погода и что надеть</strong><small>${wxWords(LW.look(LW.day(d.n)))}</small></span>${IC.r}</button>`;
+const wear=d=>{const D=LW.day(d.n),w=LW.look(D);return`<a class="row wxrow" href="weather.html#${d.n}"><span><strong>Погода и что надеть</strong><small>${w.usual?'обычно':wxNow(D)?'сейчас ощущается как':'ощущается как'} ${wxFeel(D,w)}</small><span class="mini">${[...new Set(LW.advice(D,w).map(x=>x[0]))].slice(0,5).map(k=>LW.DR[k]).join('')}</span></span>${IC.r}</a>`};
 const credBtn='<a class="link" id="pdf" href="plan.pdf" target="_blank" rel="noopener">План в PDF</a><button class="link" data-cred type="button">Авторы фото, карты и погоды</button>';
 const dayHtml=(d,k)=>(k===undefined?`<p class="lead">${d.p}</p>${portHtml(d)}`:'')+(k!==undefined?detail(d,k)+'<h3 class="sec">Весь день</h3>':'')+listHtml(d,k)+wear(d)+credBtn;
 const DN={paris:'Париж',mrs:'Марсель',bcn:'Барселона',pmi:'Пальма',pmo:'Палермо',rom:'Рим',svn:'Савона',ala:'Алматы'};
-// ---- clothes as pictures: [word in the advice, drawing, one or two words]
-const G={coat:'<path d="M9 3h6l5 3.500 1.500 11H18V21H6v-3.500H2.500L4 6.500z"/><path d="M12 5v16M6 10v7.500M18 10v7.500M6 13h12M6 17h12M9 3l3 2.500L15 3"/>',
-jacket:'<path d="M9 3h6l5 3.500 1.500 11H18V21H6v-3.500H2.500L4 6.500z"/><path d="M12 6v15M6 10v7.500M18 10v7.500M9 3l3 3 3-3M8.500 15.500v2M15.500 15.500v2"/>',
-hood:'<path d="M8.500 8C7.500 3.500 10 2 12 2s4.500 1.500 3.500 6"/><path d="M8.500 7 4 9.500 2.500 18H6v3h12v-3h3.500L20 9.500 15.500 7c-1 2.500-6 2.500-7 0zM12 9v12M6 12v6M18 12v6"/>',
-sweater:'<path d="M8.500 3.500 4 6 2.500 18H6v3h12v-3h3.500L20 6l-4.500-2.500c-1 2-6 2-7 0zM6 10v8M18 10v8M6 18.500h12"/><path d="m7.500 12 1.500 1.500 1.500-1.500 1.500 1.500 1.500-1.500 1.500 1.500 1.500-1.500"/>',
-tee:'<path d="M8.500 4 3 7l2 4.500L7 11v9h10v-9l2 .5L21 7l-5.500-3c-1 2.500-6 2.500-7 0z"/>',
-hat:'<path d="M5 15v-2a7 7 0 0 1 14 0v2"/><rect x="3.500" y="15" width="17" height="5" rx="2"/><circle cx="12" cy="4" r="1.800"/><path d="M8 15v5M12 15v5M16 15v5"/>',
-scarf:'<path d="M6 5c3-2 9-2 12 0 1.500 2 .5 4.500-1 5.500-3 1.500-7 1.500-10 0C5.500 9.500 4.500 7 6 5zM7 5.500c3 2 7 2 10 0M13 11.500l-1 9.500h5l.5-11M13 18h4"/>',
-sock:'<path d="M8 3h7v9l-1.500 6a4 4 0 0 1-4 3H6.500a2.500 2.500 0 0 1-1-4.700L8 14.500zM8 6.500h7"/>',
-thermo:'<path d="M7 3h10l1.500 18H14l-2-11-2 11H5.500zM7 6h10"/>',
-umb:'<path d="M12 2.500V4M3 13a9 9 0 0 1 18 0c-1-1.300-3-1.300-4.500 0-1-1.300-3.500-1.300-4.500 0-1-1.300-3.500-1.300-4.500 0-1.500-1.300-3.500-1.300-4.500 0zM12 13v6a2 2 0 0 0 4 0"/>',
-shoe:'<path d="M3 8v8.500h18V15c0-2-2-2.500-4-3-2.500-.7-4-2-5-4.500-2 1.800-5 2-9 .5zM3 16.500V19h18v-2.500M12.500 11l2-1M15 12.500l1.500-1.200"/>',
-boot:'<path d="M7 3h7v9c1 1.500 6 1 6 5v1H7zM5.500 18H20v3H5.500zM7 7h7"/>',
-glass:'<path d="M2.500 9h19"/><path d="M4 9v3a3.500 3.500 0 0 0 7 0V9M13 9v3a3.500 3.500 0 0 0 7 0V9"/>',
-swim:'<path d="M5 5h14l1.500 13-6 .5L12 11l-2.500 7.500-6-.5zM5 8.500h14M11 8.500v2.500M13 8.500v2.500"/>',
-dress:'<path d="M9 2.500 8.500 7 9.500 11 5 21h14l-4.500-10 1-4L15 2.500M8.500 7c2 1.500 5 1.500 7 0M9.500 11h5"/>',
-long:'<path d="M9 3 5 5.500 3.500 14H7v7h10v-7h3.500L19 5.500 15 3c-1 1.500-5 1.500-6 0zM7 9v5M17 9v5"/>',
-bag:'<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4h6v3M9 11v5M15 11v5M8 20v1.500M16 20v1.500"/>'};
-const WORDS=[[/^Пуховик/,'coat','Пуховик'],[/^Тёплая куртка/,'coat','Тёплая куртка'],[/^Лёгкая куртка/,'jacket','Лёгкая куртка'],[/^Кофта/,'jacket','Кофта'],[/^Футболка/,'tee','Футболка'],[/^Термобельё/,'thermo','Термобельё'],[/^Тёплый свитер/,'sweater','Тёплый свитер'],[/^Свитер/,'sweater','Свитер'],[/^Ещё один тёплый/,'sweater','Ещё один слой'],[/^Шапка/,'hat','Шапка, перчатки'],[/^Шарф/,'scarf','Шарф, шапка'],[/^Дождевик/,'hood','Дождевик'],[/^Куртка с капюшоном/,'hood','Капюшон'],[/онт/,'umb','Зонт'],[/^Непромокаемая/,'boot','Тёплая обувь'],[/не промокнешь/,'boot','Сухая обувь'],[/не скользит/,'boot','Обувь не скользкая'],[/^Удобная обувь/,'shoe','Удобная обувь'],[/^Солнечные/,'glass','Очки от солнца'],[/^Тёплые носки/,'sock','Тёплые носки'],[/^Купальник/,'swim','Купальник'],[/^Нарядная/,'dress','Нарядное'],[/^Плечи и колени/,'long','Закрыть колени'],[/^Плечи/,'long','Закрыть плечи'],[/^Зимняя куртка/,'coat','Куртку в руки'],[/^Одежда на завтра/,'bag','Одежда на завтра']];
-const wearing=(D,w)=>LW.advice(D,w).map(x=>{const m=WORDS.find(y=>y[0].test(x[0]));return`<li>${I(G[m?m[1]:'bag'])}<b>${m?m[2]:x[0]}</b></li>`}).join('');
-function wxHtml(d){const n=d.n,D=LW.day(n),w=LW.look(D),u=WX[n];let chart='';
- if(!w.usual){const SH=[7,9,11,13,15,17,19,21,23],H=SH.map(h=>LW.hour(D.l,D.d,h));if(H.every(Boolean)){const T=H.map(h=>h.t),a=Math.min(...T),z=Math.max(...T),X=i=>24+i*37.7,Y=t=>58-(t-a)/((z-a)||1)*28;chart=`<svg class="c" viewBox="0 0 350 96" role="img" aria-label="Температура в течение дня"><path d="M${SH.map((h,i)=>X(i).toFixed(1)+' '+Y(T[i]).toFixed(1)).join('L')}" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round"/>${SH.map((h,i)=>i%2?'':`<circle cx="${X(i)}" cy="${Y(T[i])}" r="4" fill="currentColor"/><text x="${X(i)}" y="${Y(T[i])-11}" text-anchor="middle">${LW.deg(T[i])}</text><text class="h" x="${X(i)}" y="90" text-anchor="middle">${String(h).padStart(2,'0')}:00</text>`).join('')}</svg>`}}
- const now=LW.nowAt(D.l),c=now.slice(0,10)===D.d?LW.hour(D.l,D.d,+now.slice(11,13)):null,e=D.x&&LW.hour(D.x[0],D.x[1],D.x[2]),soon=Math.round((Date.parse(D.d)-Date.now())/864e5);
- const li=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`;let home='';if(n===10){const A=LW.day(11),v=LW.look(A);home=`<h3 class="sec">Прилёт в Алматы</h3><div class="wxh">${v.usual?IC.sun:LW.IC[v.ic]}<p><b>${LW.span(v.lo,v.hi)}</b>${v.usual?'обычно':`ощущается как <strong>${LW.span(v.fl,v.fh)}</strong>`}</p></div><ul class="kit">${wearing(A,v)}</ul>`}
- const rows=(c?li('Сейчас',`${LW.deg(c.t)}, ощущается как ${LW.deg(c.a)}`):'')+(e?li(D.x[3],`${LW.deg(e.t)}, ощущается как ${LW.deg(e.a)}`):'')+(w.usual?li('Дождь',`был ${u.wet} ${plural(u.wet,'раз','раза','раз')} за ${u.years} ${plural(u.years,'год','года','лет')}`):li(w.snow?'Снег':'Дождь',`вероятность ${w.p}%`)+li('Порывы ветра',`до ${Math.round(w.g)} км/ч`))+li('Закат',u.set);
- return`<div class="wth"><button class="link up" data-go="${n}">${IC.l}План дня</button>
- <div class="wxh">${w.usual?IC.sun:LW.IC[w.ic]}<p><b>${LW.span(w.lo,w.hi)}</b>${w.usual?'обычно в этот день':`ощущается как <strong>${LW.span(w.fl,w.fh)}</strong>`}</p>${!w.usual&&w.p>=30?`<span class="rain">${I(G.umb)}${w.p}%</span>`:''}</div>
- <h3 class="sec">Что надеть</h3><ul class="kit">${wearing(D,w)}</ul>${home}
- <details class="wxd"${wxOpen?' open':''}><summary>Подробнее${IC.r}</summary>${chart}<dl class="facts">${rows}</dl><ul class="wear">${LW.advice(D,w).map(x=>`<li><strong>${x[0]}</strong><span>${x[1]}</span></li>`).join('')}</ul></details>
- <p class="note" role="status">${w.usual?'Свежего прогноза пока нет.':LW.note()+(soon>7?' До этого дня больше недели, он ещё изменится.':'')}</p></div>`}
-let wxOpen=false;document.addEventListener('toggle',e=>{if(e.target.className==='wxd')wxOpen=e.target.open},true);
 // a new forecast changes the open page without moving it
-function newWx(){const[a,k]=view.split('-'),d=dayOf(a);if(!d)return;const y=scroll.scrollTop,x=top_.querySelector('.wxb');if(x)x.outerHTML=wxBtn(d);if(k==='w')body.innerHTML=wxHtml(d);else{const r=body.querySelector('.wxrow');if(r)r.outerHTML=wear(d);body.querySelectorAll('[data-air]').forEach(e=>{e.outerHTML=airAt(d,d.s[e.dataset.air])})}scroll.scrollTop=y}
+function newWx(){const d=dayOf(view.split('-')[0]);if(!d)return;const y=scroll.scrollTop,x=top_.querySelector('.wxb');if(x)x.outerHTML=wxBtn(d);const r=body.querySelector('.wxrow');if(r)r.outerHTML=wear(d);body.querySelectorAll('[data-air]').forEach(e=>{e.outerHTML=airAt(d,d.s[e.dataset.air])});scroll.scrollTop=y}
 
 const dayRow=(d,x)=>`<button class="row day" data-go="${d.n}"><b>${d.n}<small>${d.ws}</small></b><span><strong>${d.c}</strong><small>${x}</small></span>${IC.r}</button>`;
 const tripHtml=()=>`<p class="lead">Мы летим всей семьёй с 31 декабря по 11 января: сначала три дня в Париже, потом семь ночей на лайнере по Средиземному морю.</p>${DAYS.map(d=>dayRow(d,d.g)).join('')}<button class="row" data-go="cruise">${IC.ship}<span><strong>Круиз</strong><small>Жизнь на лайнере и стоянки</small></span>${IC.r}</button><button class="row" data-go="info">${IC.bed}<span><strong>Перед вылетом</strong><small>Список дел, интернет, багаж, деньги</small></span>${IC.r}</button>
@@ -108,23 +79,23 @@ const FACTS=[['Интернет на берегу','Купите eSIM для Е�
 const infoHtml=()=>`<div class="todos">${TODO.map(t=>`<label class="todo"><input type="checkbox" id="t-${t[0]}"><span><strong>${t[1]}</strong><small>${t[2]}</small></span></label>`).join('')}</div>${FACTS.map(f=>`<h3 class="sec">${f[0]}</h3><p class="txt">${f[1]}</p>`).join('')}${credBtn}`;
 // ---- views: trip, cruise, info, a day (7), an event (7-4) or the weather (7-w)
 let view='',shownDay='',onView=()=>{},onMark=()=>{},onSheet=()=>{},onTurn=()=>{};
-const parse=h=>{h=h.replace(/^#/,'').replace(/^[ds](?=\d)/,'');if(['trip','cruise','info'].includes(h))return h;const[n,k]=h.split('-'),d=dayOf(n);return d?(k==='w'?`${d.n}-w`:d.s[k]?`${d.n}-${+k}`:`${d.n}`):''};
+const parse=h=>{h=h.replace(/^#/,'').replace(/^[ds](?=\d)/,'');if(['trip','cruise','info'].includes(h))return h;const[n,k]=h.split('-'),d=dayOf(n==='11'?10:n);return d?(d.s[k]?`${d.n}-${+k}`:`${d.n}`):''};
 let opening=null;const once=n=>{try{const k='open-'+n;if(sessionStorage[k])return false;sessionStorage[k]='1'}catch{if(once[n])return false;once[n]=1}return true};
 const slide=(el,x,smooth)=>el.scrollTo({left:x,behavior:smooth&&!still?'smooth':'instant'});
 let cardGoal=-1,cardT;
 function toCard(i,smooth){const c=cards.children[i];if(!c)return;cardGoal=i;slide(cards,c.offsetLeft-16,smooth);clearTimeout(cardT);cardT=setTimeout(()=>cardGoal=-1,smooth?700:120)}
-function show(v,how){const[a,kk]=v.split('-'),d=dayOf(a),k=kk===undefined||kk==='w'?kk:+kk,phone=small(),old=view,newDay=shownDay!==a;view=v;endOpening();
- document.documentElement.dataset.look=night(d,k==='w'?undefined:k)?'night':'day';
- top_.innerHTML=topHtml(a,d,k);document.body.classList.toggle('nocards',a==='info'||k==='w');
+function show(v,how){const[a,kk]=v.split('-'),d=dayOf(a),k=kk===undefined?kk:+kk,phone=small(),old=view,newDay=shownDay!==a;view=v;endOpening();
+ document.documentElement.dataset.look=night(d,k)?'night':'day';
+ top_.innerHTML=topHtml(a,d,k);document.body.classList.toggle('nocards',a==='info');
  if(newDay){shownDay=a;cards.innerHTML=cardsHtml(a,d)}
- const y=scroll.scrollTop;body.innerHTML=d?(k==='w'?wxHtml(d):phone?dayHtml(d,k):dayHtml(d)):a==='trip'?tripHtml():a==='cruise'?cruiseHtml():infoHtml();
+ const y=scroll.scrollTop;body.innerHTML=d?(phone?dayHtml(d,k):dayHtml(d)):a==='trip'?tripHtml():a==='cruise'?cruiseHtml():infoHtml();
  if(d&&!phone&&typeof k==='number'){const li=body.querySelectorAll('.list>li')[k];body.querySelectorAll('.list>li').forEach((e,i)=>e.className=i<k?'done':i===k?'on':'');li.querySelector('.ev').hidden=true;li.insertAdjacentHTML('beforeend',`<i class="num">${k+1}</i>`+detail(d,k))}
- if(phone||k==='w'||newDay&&typeof k!=='number')scroll.scrollTop=0;else{scroll.scrollTop=newDay?0:y;if(typeof k==='number'){const li=body.querySelector('.list>.on'),r=li.getBoundingClientRect(),s=scroll.getBoundingClientRect();if(r.top<s.top||r.bottom>s.bottom)scroll.scrollTop+=r.top-s.top-8}}
+ if(phone||newDay&&typeof k!=='number')scroll.scrollTop=0;else{scroll.scrollTop=newDay?0:y;if(typeof k==='number'){const li=body.querySelector('.list>.on'),r=li.getBoundingClientRect(),s=scroll.getBoundingClientRect();if(r.top<s.top||r.bottom>s.bottom)scroll.scrollTop+=r.top-s.top-8}}
  if(a==='info')for(const t of TODO){const e=$('t-'+t[0]);try{e.checked=localStorage['t-'+t[0]]==='1'}catch{}e.onchange=()=>{try{localStorage['t-'+t[0]]=e.checked?'1':'0'}catch{}}}
  strip.querySelectorAll('.chip').forEach(e=>{const on=e.dataset.go===a;if(on)e.setAttribute('aria-current','true');else e.removeAttribute('aria-current');if(on&&(newDay||!old))slide(strip,Math.max(0,e.offsetLeft-(a==='trip'?0:Math.min(64,innerWidth*.16))),!!old)});
  const i=d?(typeof k==='number'?k+1:0):0;[...cards.children].forEach((c,j)=>c.classList.toggle('on',!!d&&j===i));if(how!=='swipe')toCard(i,!newDay);
- document.title=(d?(k==='w'?`Погода, ${d.n} ${d.m}`:typeof k==='number'?d.s[k][2]:`${d.c}, ${d.n} ${d.m}`):a==='cruise'?'Круиз':a==='info'?'Перед вылетом':'Париж и круиз: наше семейное путешествие');
- measure();if(phone){if(a==='info'||k==='w')snap('full');else if(how!=='swipe'&&(newDay||state==='full')||!old)snap(newDay||!old?'peek':'half')}
+ document.title=(d?(typeof k==='number'?d.s[k][2]:`${d.c}, ${d.n} ${d.m}`):a==='cruise'?'Круиз':a==='info'?'Перед вылетом':'Париж и круиз: наше семейное путешествие');
+ measure();if(phone){if(a==='info')snap('full');else if(how!=='swipe'&&(newDay||state==='full')||!old)snap(newDay||!old?'peek':'half')}
  if(d&&k===undefined&&OPENING[a]&&!still&&how!=='swipe'&&newDay&&once(a))startOpening(OPENING[a]);onView(v)}
 // swiping the cards moves the map
 let sw;cards.addEventListener('scroll',()=>{clearTimeout(sw);sw=setTimeout(()=>{if(cardGoal>=0){cardGoal=-1;return}const c=[...cards.children];if(!c.length)return;const w=c[1]?c[1].offsetLeft-c[0].offsetLeft:1,i=Math.max(0,Math.min(c.length-1,Math.round(cards.scrollLeft/w))),v=c[i].dataset.go;if(!dayOf(view.split('-')[0]))return onMark(v);if(v!==view){try{history.replaceState(null,'','#'+v)}catch{}show(v,'swipe')}},110)},{passive:true});
