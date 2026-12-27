@@ -19,7 +19,7 @@ const D=[
 {d:'2027-01-11',w:'пн',c:'Алматы',s:'Прилёт в 04:40',l:'ala',out:[[4,7]],t:[-8.2,1.4],fix:[]}];
 const $=q=>document.querySelector(q),deg=x=>`${Math.round(x)}°`.replace(/^-0°/,'0°').replace('-','−'),pad=n=>String(n).padStart(2,'0');
 const iso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
-const KEY='family-trip-weather-2',KEYS=Object.keys(LOC),MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const KEY='family-trip-weather-3',KEYS=Object.keys(LOC),MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 let store=null;try{store=JSON.parse(localStorage[KEY])}catch{}
 
 const S=p=>`<svg viewBox="0 0 30 30" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -30,9 +30,23 @@ const isSnow=c=>c>=71&&c<=77||c===85||c===86,wet=c=>c>=51;
 const icon=(c,night)=>c>=95?'storm':isSnow(c)?'snow':wet(c)?'rain':c>=45?'fog':c===3?'cloud':night?'moon':c===2?'part':'sun';
 // one hour at a place; null when the forecast doesn't reach that far
 function hour(l,date,h){const f=store&&store.data[l];if(!f)return null;const x=new Date(Date.parse(date+'T00:00Z')+h*36e5).toISOString().slice(0,13)+':00',i=f.time.indexOf(x);if(i<0||f.temperature_2m[i]==null||f.apparent_temperature[i]==null)return null;const H=h%24;
- return{h:H,k:x,t:f.temperature_2m[i],a:f.apparent_temperature[i],p:f.precipitation_probability[i]||0,mm:f.precipitation[i]||0,c:f.weather_code[i]||0,g:f.wind_gusts_10m[i]||0,night:f.is_day[i]===0}}
+ return{h:H,k:x,t:f.temperature_2m[i],a:f.apparent_temperature[i],p:f.precipitation_probability[i]||0,mm:f.precipitation[i]||0,c:f.weather_code[i]||0,g:f.wind_gusts_10m[i]||0,night:f.is_day[i]===0,m:f.models?f.models[i]:[]}}
 // date and hour right now at a place, e.g. 2027-01-01T14:00
 const nowAt=l=>{const o=store&&store.off&&store.off[l];return o==null?'':new Date(Date.now()+o*1000).toISOString().slice(0,13)+':00'};
+// One model's run can swing by ten degrees a week ahead. So the next two days use the detailed local forecast, and later hours the average of the separate forecasts.
+const MODELS=['best_match','ecmwf_ifs025','gfs_seamless','icon_seamless'];
+function blend(h,off){const o={time:h.time,temperature_2m:[],apparent_temperature:[],precipitation_probability:[],precipitation:[],weather_code:[],wind_gusts_10m:[],is_day:[],models:[]},soon=Date.now()+48*36e5,at=(k,m,i)=>{const v=h[k+'_'+m];return v?v[i]:null};
+ h.time.forEach((t,i)=>{let ms=MODELS.filter(m=>at('temperature_2m',m,i)!=null&&at('apparent_temperature',m,i)!=null);
+  // best_match is often a copy of one of the others: count it once
+  if(ms.slice(1).some(m=>at('temperature_2m',m,i)===at('temperature_2m','best_match',i)&&at('apparent_temperature',m,i)===at('apparent_temperature','best_match',i)))ms=ms.filter(m=>m!=='best_match');
+  const near=Date.parse(t+':00Z')-off*1000<soon&&at('temperature_2m','best_match',i)!=null;o.models.push(near?[]:MODELS.map(m=>ms.includes(m)?at('apparent_temperature',m,i):null));if(near)ms=['best_match'];
+  const avg=k=>{const v=ms.map(m=>at(k,m,i)).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null};
+  for(const k of['temperature_2m','apparent_temperature','precipitation','wind_gusts_10m'])o[k].push(avg(k));o.precipitation_probability.push(Math.round(avg('precipitation_probability')||0));
+  // the sky: rain or snow only if at least half of the forecasts say so, then the middle one
+  const c=ms.map(m=>at('weather_code',m,i)).filter(x=>x!=null).sort((a,b)=>a-b),w=c.filter(wet),pick=w.length&&w.length*2>=c.length?w:c.filter(x=>!wet(x));o.weather_code.push(pick.length?pick[Math.floor((pick.length-1)/2)]:0);
+  o.is_day.push(MODELS.map(m=>at('is_day',m,i)).find(x=>x!=null)??1)});return o}
+// how far the separate forecasts are apart for these hours: [lowest, highest], or null when they agree
+function apart(hs){const R=MODELS.map((_,k)=>hs.map(x=>x.m[k])).filter(v=>v.length&&v.every(x=>x!=null)).map(v=>[Math.min(...v),Math.max(...v),v.reduce((a,b)=>a+b,0)/v.length]);if(R.length<2)return null;const av=R.map(x=>x[2]);return Math.max(...av)-Math.min(...av)>=5?[Math.min(...R.map(x=>x[0])),Math.max(...R.map(x=>x[1]))]:null}
 function look(d){let hs=[];for(const[a,b]of d.out)for(let h=a;h<b;h++){const x=hour(d.l,d.d,h);if(x)hs.push(x)}
  const need=d.out.reduce((n,[a,b])=>n+b-a,0);
  if(hs.length<need)return{usual:1,lo:d.t[0],hi:d.t[1],fl:d.t[0]-2,fh:d.t[1]-2,p:0,mm:0,g:0,hs:[]};
@@ -42,7 +56,7 @@ function look(d){let hs=[];for(const[a,b]of d.out)for(let h=a;h<b;h++){const x=h
  // a wet icon only when rain is likely or clearly forecast, otherwise the most common sky
  const w=hs.filter(x=>wet(x.c)),cnt={};let ic;if(w.length&&(p>=50||mm>=1))ic=icon(Math.max(...w.map(x=>isSnow(x.c)?90:x.c))===90?75:Math.max(...w.map(x=>x.c)),0);
  else{for(const x of hs){const k=icon(wet(x.c)?3:x.c,x.night);cnt[k]=(cnt[k]||0)+1}ic=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]}
- return{lo:mn('t'),hi:mx('t'),fl:mn('a'),fh:mx('a'),p,mm,g:mx('g'),ic,snow:ic==='snow',sunny:(ic==='sun'||ic==='part')&&hs.filter(x=>!x.night&&x.c<=2).length>=3,hs}}
+ return{lo:mn('t'),hi:mx('t'),fl:mn('a'),fh:mx('a'),apart:apart(hs),p,mm,g:mx('g'),ic,snow:ic==='snow',sunny:(ic==='sun'||ic==='part')&&hs.filter(x=>!x.night&&x.c<=2).length>=3,hs}}
 // ---- drawings of clothes, 64 by 64
 const K=p=>`<svg viewBox="0 0 64 64" fill="none" stroke="#1c2227" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ARMS=c=>`<path d="M20 14L9 22 5 47l8 2 5-17M44 14l11 8 4 25-8 2-5-17" fill="${c}"/>`;
@@ -83,10 +97,9 @@ const when=s=>`${+s.slice(8,10)} ${MON[+s.slice(5,7)-1]}`,NIGHT='<svg viewBox="0
 let told=()=>{},failed=false;const render=()=>{},stamp=s=>{if(s!=='load'){failed=s==='fail';told()}};
 let busy=false;
 async function load(){if(busy)return;busy=true;stamp('load');const stop=new AbortController,tm=setTimeout(()=>stop.abort(),15000);
- try{const u='https://api.open-meteo.com/v1/forecast?latitude='+KEYS.map(k=>LOC[k][0])+'&longitude='+KEYS.map(k=>LOC[k][1])+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m,is_day&timezone=auto&forecast_days=16&past_days=14';
+ try{const u='https://api.open-meteo.com/v1/forecast?latitude='+KEYS.map(k=>LOC[k][0])+'&longitude='+KEYS.map(k=>LOC[k][1])+'&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m,is_day&timezone=auto&start_date=2026-12-31&end_date=2027-01-11&models='+MODELS;
   const r=await fetch(u,{signal:stop.signal,cache:'no-store'});if(!r.ok)throw Error(r.status);const j=await r.json();if(!Array.isArray(j)||j.length!==KEYS.length)throw Error('shape');
-  const data={};j.forEach((x,i)=>{const from=x.hourly.time.findIndex(t=>t>='2026-12-31'),end=x.hourly.time.findIndex(t=>t>='2027-01-12');data[KEYS[i]]=Object.fromEntries(Object.entries(x.hourly).map(([k,v])=>[k,from<0?[]:v.slice(from,end<0?undefined:end)]))});
-  const off={};j.forEach((x,i)=>off[KEYS[i]]=x.utc_offset_seconds);
+  const data={},off={};j.forEach((x,i)=>{off[KEYS[i]]=x.utc_offset_seconds;data[KEYS[i]]=blend(x.hourly,x.utc_offset_seconds)});
   // what the forecast said the last time it was loaded on an earlier day
   let prev=store&&store.prev;if(store&&iso(new Date(store.at))!==iso(new Date())){const W=D.map(look);prev={date:iso(new Date(store.at)),days:W.map((w,i)=>w.usual?null:[w.fl,w.fh,key(advice(D[i],w))])}}
   store={at:Date.now(),data,off,prev};try{localStorage[KEY]=JSON.stringify(store)}catch{}render();stamp()}
