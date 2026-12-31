@@ -4,7 +4,7 @@
 <div id="lock" hidden><h1>Wardrobe</h1><p id="hint" hidden>First add it to your Home Screen: tap Share, then “Add to Home Screen”. Then open it from there and enter the passcode once.</p><form id="f"><label for="pw">Passcode</label><input id="pw" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Open</button></form><p id="er" role="alert"></p></div>
 <script>{
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.PROMPT=e;dispatchEvent(new Event('wd-prompt'))});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker'in navigator&&navigator.serviceWorker.controller){const t=Date.now();navigator.serviceWorker.addEventListener('controllerchange',()=>{if(Date.now()-t<15000)location.reload()},{once:true})}if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 const $=q=>document.getElementById(q),K='wardrobe-key',b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let pack;const load=()=>pack||(pack=fetch('pack.bin').then(r=>{if(!r.ok)throw Error('net');return r.arrayBuffer()}).catch(e=>{pack=null;throw e}));
 async function open_(raw){const b=await load(),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);let d;try{d=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,16,12)},k,new Uint8Array(b,28))}catch{throw Error('bad')}
